@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSK Forløp - Samhandlingsmøter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2d3561 0%, #1e2544 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 30px 40px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .role-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .role-btn {
+            padding: 12px 24px;
+            border: 2px solid #dee2e6;
+            background: white;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .role-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .role-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .role-btn .emoji {
+            font-size: 18px;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .view-btn {
+            padding: 10px 20px;
+            border: 2px solid #dee2e6;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .view-btn.active {
+            background: #2d3561;
+            color: white;
+            border-color: #2d3561;
+        }
+
+        .timeline-container {
+            padding: 40px;
+            position: relative;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 30px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(to bottom, #667eea, #764ba2);
+        }
+
+        .phase {
+            position: relative;
+            margin-bottom: 40px;
+            padding-left: 80px;
+        }
+
+        .phase-marker {
+            position: absolute;
+            left: 12px;
+            top: 10px;
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: 4px solid #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .phase-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            border: none;
+            width: 100%;
+            text-align: left;
+            font-family: inherit;
+        }
+
+        .phase-header:hover,
+        .phase-header:focus {
+            transform: translateX(5px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+            outline: 3px solid #ffc107;
+            outline-offset: 2px;
+        }
+
+        .phase-header:focus {
+            outline: 3px solid #ffc107;
+        }
+
+        .phase-header h2 {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+        }
+
+        .phase-meta {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9em;
+            opacity: 0.95;
+            margin-top: 10px;
+        }
+
+        .phase-meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .phase-content {
+            display: none;
+            padding: 20px 0;
+        }
+
+        .phase-content.expanded {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .role-card {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .role-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.15);
+        }
+
+        .role-card.hidden {
+            display: none;
+        }
+
+        .role-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f8f9fa;
+        }
+
+        .role-icon {
+            font-size: 24px;
+        }
+
+        .role-name {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #2d3561;
+        }
+
+        .tasks {
+            list-style: none;
+        }
+
+        .task {
+            padding: 12px 0;
+            border-bottom: 1px solid #f8f9fa;
+            display: flex;
+            align-items: start;
+            gap: 12px;
+        }
+
+        .task:last-child {
+            border-bottom: none;
+        }
+
+        .task-checkbox {
+            margin-top: 3px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .task-text {
+            flex: 1;
+            line-height: 1.6;
+            color: #495057;
+        }
+
+        .task.completed .task-text {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .tips-section {
+            background: #fff8e1;
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .tips-section h3 {
+            color: #f57c00;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tips-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .tips-section li {
+            padding: 8px 0;
+            padding-left: 24px;
+            position: relative;
+        }
+
+        .tips-section li::before {
+            content: '💡';
+            position: absolute;
+            left: 0;
+        }
+
+        .tips-section a {
+            color: #1976d2;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .tips-section a:hover {
+            text-decoration: underline;
+        }
+
+        .progress-bar {
+            background: #e9ecef;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 40px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .journey-timeline {
+            position: relative;
+            padding: 40px 40px 60px 40px;
+            background: linear-gradient(to bottom, #f8f9fa 0%, white 100%);
+            border-bottom: 2px solid #e9ecef;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .journey-timeline.fixed {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+        .journey-timeline-placeholder {
+            height: 0;
+            transition: height 0.3s ease;
+        }
+
+        .journey-timeline-placeholder.active {
+            height: 180px; /* Same as timeline height */
+        }
+
+        .journey-line {
+            position: absolute;
+            top: 70px;
+            left: 80px;
+            right: 80px;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            opacity: 0.3;
+            border-radius: 2px;
+        }
+
+        .journey-steps {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: relative;
+            z-index: 2;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .journey-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            position: relative;
+        }
+
+        .journey-dot {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: white;
+            border: 4px solid #dee2e6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 3;
+        }
+
+        .journey-step.active .journey-dot {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transform: scale(1.15);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .journey-step.completed .journey-dot {
+            border-color: #28a745;
+            background: #28a745;
+        }
+
+        .journey-icon {
+            font-size: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .journey-step.active .journey-icon,
+        .journey-step.completed .journey-icon {
+            filter: brightness(0) invert(1);
+        }
+
+        .journey-label {
+            margin-top: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #6c757d;
+            text-align: center;
+            max-width: 80px;
+            line-height: 1.3;
+        }
+
+        .journey-step.active .journey-label {
+            color: #667eea;
+            font-size: 13px;
+        }
+
+        .journey-step.completed .journey-label {
+            color: #28a745;
+        }
+
+        .journey-character {
+            position: absolute;
+            top: 30px;
+            left: 50px;
+            transition: left 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 4;
+        }
+
+        .character-icon {
+            font-size: 40px;
+            display: block;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+            animation: walk 1s ease-in-out infinite;
+            transform: scaleX(-1); /* Speiler karakteren slik at den går mot høyre */
+        }
+
+        @keyframes walk {
+            0%, 100% { transform: scaleX(-1) translateY(0px) rotate(-5deg); }
+            50% { transform: scaleX(-1) translateY(-3px) rotate(5deg); }
+        }
+
+        @media (max-width: 1200px) {
+            .journey-steps {
+                overflow-x: auto;
+                justify-content: flex-start;
+                gap: 40px;
+                padding: 0 20px;
+            }
+
+            .journey-step {
+                flex: 0 0 auto;
+            }
+
+            .journey-line {
+                left: 40px;
+                right: 40px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .journey-timeline {
+                padding: 30px 20px 50px 20px;
+            }
+
+            .journey-dot {
+                width: 50px;
+                height: 50px;
+            }
+
+            .journey-icon {
+                font-size: 20px;
+            }
+
+            .journey-label {
+                font-size: 11px;
+                max-width: 70px;
+            }
+
+            .character-icon {
+                font-size: 32px;
+            }
+
+            .journey-line {
+                top: 55px;
+            }
+        }
+
+        .list-view .phase {
+            padding-left: 0;
+        }
+
+        .list-view .timeline::before {
+            display: none;
+        }
+
+        .list-view .phase-marker {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                border-radius: 10px;
+            }
+
+            .header {
+                padding: 25px 20px;
+            }
+
+            .header h1 {
+                font-size: 1.5em;
+                line-height: 1.2;
+            }
+
+            .header p {
+                font-size: 1em;
+            }
+
+            .controls {
+                padding: 20px;
+            }
+
+            .role-filters {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .role-btn {
+                width: 100%;
+                justify-content: center;
+                padding: 14px 20px;
+                font-size: 15px;
+            }
+
+            .view-toggle {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .view-btn,
+            .expand-all-btn,
+            .reset-btn {
+                flex: 1 1 calc(50% - 4px);
+                min-width: 140px;
+                padding: 12px 16px;
+                font-size: 13px;
+            }
+
+            .progress-bar {
+                margin: 15px 20px;
+            }
+
+            .stats {
+                padding: 15px 10px;
+                gap: 8px;
+                flex-direction: row;
+            }
+
+            .stat-box {
+                padding: 12px 8px;
+                flex: 1;
+                min-width: 0;
+            }
+
+            .stat-number {
+                font-size: 1.4em;
+                margin-bottom: 3px;
+            }
+
+            .stat-label {
+                font-size: 0.7em;
+                line-height: 1.2;
+            }
+
+            .timeline-container {
+                padding: 15px;
+            }
+
+            .phase {
+                padding-left: 50px;
+                margin-bottom: 30px;
+            }
+
+            .phase-marker {
+                left: 8px;
+                width: 35px;
+                height: 35px;
+                font-size: 12px;
+            }
+
+            .timeline::before {
+                left: 25px;
+                width: 3px;
+            }
+
+            .phase-header {
+                padding: 15px 20px;
+            }
+
+            .phase-header h2 {
+                font-size: 1.3em;
+            }
+
+            .phase-meta {
+                flex-direction: column;
+                gap: 5px;
+                font-size: 0.85em;
+            }
+
+            .role-card {
+                padding: 12px;
+                margin-bottom: 10px;
+            }
+
+            .role-header {
+                margin-bottom: 10px;
+                padding-bottom: 8px;
+            }
+
+            .role-icon {
+                font-size: 20px;
+            }
+
+            .role-name {
+                font-size: 0.95em;
+            }
+
+            .task {
+                padding: 8px 0;
+            }
+
+            .task-checkbox {
+                width: 18px;
+                height: 18px;
+                margin-top: 2px;
+            }
+
+            .task-text {
+                font-size: 13px;
+                line-height: 1.4;
+            }
+
+            .tips-section {
+                padding: 12px;
+                font-size: 13px;
+                margin-top: 15px;
+            }
+
+            .tips-section h3 {
+                font-size: 0.95em;
+                margin-bottom: 8px;
+            }
+
+            .tips-section h4 {
+                font-size: 0.9em;
+                margin-top: 12px;
+                margin-bottom: 6px;
+            }
+
+            .tips-section ul {
+                margin-top: 8px;
+            }
+
+            .tips-section li {
+                padding: 6px 0;
+                padding-left: 20px;
+                font-size: 12px;
+                line-height: 1.3;
+            }
+
+            .tips-section a {
+                word-break: break-word;
+            }
+
+            /* Journey timeline mobile optimization */
+            .journey-timeline {
+                padding: 15px 10px 35px 10px;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .journey-steps {
+                gap: 15px;
+                padding: 0 10px;
+                min-width: min-content;
+            }
+
+            .journey-step {
+                min-width: 55px;
+                flex: 0 0 auto;
+            }
+
+            .journey-dot {
+                width: 42px;
+                height: 42px;
+            }
+
+            .journey-icon {
+                font-size: 16px;
+            }
+
+            .journey-label {
+                font-size: 9px;
+                max-width: 55px;
+                margin-top: 6px;
+                line-height: 1.1;
+            }
+
+            .character-icon {
+                font-size: 26px;
+            }
+
+            .journey-line {
+                display: none; /* Skjul linjen på mobil for klarhet */
+            }
+
+            .journey-character {
+                top: 16px;
+                left: 20px;
+            }
+        }
+
+        /* Extra small devices */
+        @media (max-width: 480px) {
+            body {
+                padding: 5px;
+            }
+
+            .header {
+                padding: 20px 15px;
+            }
+
+            .header h1 {
+                font-size: 1.2em;
+            }
+
+            .header p {
+                font-size: 0.85em;
+            }
+
+            .controls {
+                padding: 15px;
+            }
+
+            .phase-header {
+                padding: 12px 15px;
+            }
+
+            .phase-header h2 {
+                font-size: 1.1em;
+            }
+
+            .phase-meta {
+                font-size: 0.75em;
+            }
+
+            .view-btn,
+            .expand-all-btn,
+            .reset-btn {
+                flex: 1 1 100%;
+                margin-left: 0 !important;
+                padding: 10px 12px;
+                font-size: 12px;
+            }
+
+            .journey-timeline {
+                padding: 12px 5px 30px 5px;
+            }
+
+            .journey-steps {
+                gap: 12px;
+                padding: 0 5px;
+            }
+
+            .journey-step {
+                min-width: 50px;
+            }
+
+            .journey-dot {
+                width: 38px;
+                height: 38px;
+            }
+
+            .journey-icon {
+                font-size: 15px;
+            }
+
+            .journey-label {
+                font-size: 8px;
+                max-width: 50px;
+            }
+
+            .character-icon {
+                font-size: 24px;
+            }
+
+            .stat-box {
+                padding: 10px 5px;
+            }
+
+            .stat-number {
+                font-size: 1.3em;
+            }
+
+            .stat-label {
+                font-size: 0.65em;
+            }
+
+            .role-card {
+                padding: 10px;
+            }
+
+            .task-text {
+                font-size: 12px;
+            }
+
+            .tips-section {
+                padding: 10px;
+                font-size: 12px;
+            }
+
+            .tips-section li {
+                font-size: 11px;
+            }
+        }
+
+        .expand-all-btn {
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-left: 10px;
+        }
+
+        .expand-all-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .reset-btn {
+            padding: 10px 20px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-left: 10px;
+        }
+
+        .reset-btn:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            padding: 20px 40px;
+            background: #f8f9fa;
+            border-top: 2px solid #e9ecef;
+        }
+
+        .stat-box {
+            flex: 1;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 TSK Forløp for Samhandlingsmøter</h1>
+            <p>Interaktiv prosedyreveileder for Tverrfaglig Smerteklinikk</p>
+        </div>
+
+        <div class="controls">
+            <div class="role-filters">
+                <button class="role-btn active" data-role="all" aria-label="Vis alle roller">
+                    <span class="emoji">👥</span>
+                    <span>Alle roller</span>
+                </button>
+                <button class="role-btn" data-role="pasient" aria-label="Vis kun oppgaver for pasient">
+                    <span class="emoji">🙋</span>
+                    <span>Pasient</span>
+                </button>
+                <button class="role-btn" data-role="klinikere" aria-label="Vis kun oppgaver for klinikere">
+                    <span class="emoji">👨‍⚕️</span>
+                    <span>Klinikere (TSK)</span>
+                </button>
+                <button class="role-btn" data-role="helsesekretaer" aria-label="Vis kun oppgaver for helsesekretær">
+                    <span class="emoji">📋</span>
+                    <span>Helsesekretær</span>
+                </button>
+                <button class="role-btn" data-role="fastlege" aria-label="Vis kun oppgaver for fastlege">
+                    <span class="emoji">🩺</span>
+                    <span>Fastlege/Henviser</span>
+                </button>
+                <button class="role-btn" data-role="nav" aria-label="Vis kun oppgaver for NAV">
+                    <span class="emoji">🏛️</span>
+                    <span>NAV</span>
+                </button>
+            </div>
+            <div class="view-toggle">
+                <button class="view-btn active" data-view="timeline" aria-label="Vis som tidslinje">📅 Tidslinje</button>
+                <button class="view-btn" data-view="list" aria-label="Vis som liste">📝 Liste</button>
+                <button class="expand-all-btn" onclick="toggleAllPhases()" aria-label="Utvid alle faser">Utvid alle faser</button>
+                <button class="reset-btn" id="resetBtn" aria-label="Nullstill all fremdrift">🔄 Nullstill fremdrift</button>
+            </div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="journey-timeline-placeholder" id="timelinePlaceholder"></div>
+        <div class="journey-timeline" id="journeyTimeline">
+            <div class="journey-line"></div>
+            <div class="journey-steps">
+                <div class="journey-step" data-phase="0">
+                    <div class="journey-dot">
+                        <span class="journey-icon">📝</span>
+                    </div>
+                    <div class="journey-label">Henvisning</div>
+                </div>
+                <div class="journey-step" data-phase="1">
+                    <div class="journey-dot">
+                        <span class="journey-icon">📋</span>
+                    </div>
+                    <div class="journey-label">Mottak</div>
+                </div>
+                <div class="journey-step" data-phase="2">
+                    <div class="journey-dot">
+                        <span class="journey-icon">📅</span>
+                    </div>
+                    <div class="journey-label">Innkalling</div>
+                </div>
+                <div class="journey-step" data-phase="3">
+                    <div class="journey-dot">
+                        <span class="journey-icon">🔬</span>
+                    </div>
+                    <div class="journey-label">Utredning</div>
+                </div>
+                <div class="journey-step" data-phase="4">
+                    <div class="journey-dot">
+                        <span class="journey-icon">📧</span>
+                    </div>
+                    <div class="journey-label">Forberedelse</div>
+                </div>
+                <div class="journey-step" data-phase="5">
+                    <div class="journey-dot">
+                        <span class="journey-icon">🤝</span>
+                    </div>
+                    <div class="journey-label">SHM 1</div>
+                </div>
+                <div class="journey-step" data-phase="6">
+                    <div class="journey-dot">
+                        <span class="journey-icon">💪</span>
+                    </div>
+                    <div class="journey-label">Oppfølging</div>
+                </div>
+                <div class="journey-step" data-phase="7">
+                    <div class="journey-dot">
+                        <span class="journey-icon">🎯</span>
+                    </div>
+                    <div class="journey-label">SHM 2</div>
+                </div>
+                <div class="journey-step" data-phase="8">
+                    <div class="journey-dot">
+                        <span class="journey-icon">✅</span>
+                    </div>
+                    <div class="journey-label">Avslutning</div>
+                </div>
+            </div>
+            <div class="journey-character" id="journeyCharacter">
+                <span class="character-icon">🚶</span>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-number" id="totalTasks">0</div>
+                <div class="stat-label">Totalt oppgaver</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="completedTasks">0</div>
+                <div class="stat-label">Fullført</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="progressPercent">0%</div>
+                <div class="stat-label">Fremdrift</div>
+            </div>
+        </div>
+
+        <div class="timeline-container" id="timelineContainer">
+            <div class="timeline">
+                <!-- Fase 0: Henvisning -->
+                <div class="phase">
+                    <div class="phase-marker">0</div>
+                    <button class="phase-header" onclick="togglePhase(this)" aria-expanded="false">
+                        <h2>Pasient henvises til TSK</h2>
+                        <div class="phase-meta">
+                            <span>⏱️ 0 uker</span>
+                            <span>📍 Oppstart</span>
+                        </div>
+                    </button>
+                    <div class="phase-content">
+                        <div class="role-card" data-role="pasient">
+                            <div class="role-header">
+                                <span class="role-icon">🙋</span>
+                                <span class="role-name">Pasient</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Har langvarige smerter av sammensatte årsaker</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Er tilstrekkelig utredet og annen behandling er forsøkt</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Blir enige med fastlege/annen spesialist om å henvise til TSK</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="fastlege">
+                            <div class="role-header">
+                                <span class="role-icon">🩺</span>
+                                <span class="role-name">Fastlege/Henviser</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Henviser pasienten til TSK</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Beskrive pasientens problem og årsaken til smertetilstanden i henvisningen</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Inkludere opplysninger som bidrar til en biopsykososial forståelse</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="tips-section">
+                            <h3>💡 Tips og ressurser</h3>
+                            <ul>
+                                <li><a href="https://www.helsedirektoratet.no/nasjonale-forlop/smerte" target="_blank">Mer informasjon om hva henvisningen bør inneholde (Helsedirektoratet - side 4)</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fase 1: Henvisning mottas -->
+                <div class="phase">
+                    <div class="phase-marker">1</div>
+                    <button class="phase-header" onclick="togglePhase(this)" aria-expanded="false">
+                        <h2>Henvisning mottas og vurderes</h2>
+                        <div class="phase-meta">
+                            <span>⏱️ 0-2 uker</span>
+                        </div>
+                    </button>
+                    <div class="phase-content">
+                        <div class="role-card" data-role="helsesekretaer">
+                            <div class="role-header">
+                                <span class="role-icon">📋</span>
+                                <span class="role-name">Helsesekretær (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Mottar og administrerer henvisningen</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Ved behov: Flytte/endre oppsatte timer</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Pasientkontakt ved spørsmål</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Avtaler med fastlege dersom pasient ønsker å ha SHM 1 på fastlegekontor</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="klinikere">
+                            <div class="role-header">
+                                <span class="role-icon">👨‍⚕️</span>
+                                <span class="role-name">Klinikere (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Henvisningen vurderes</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Ved rett til helsehjelp, identifiseres faggrupper for utredning</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fase 2: Innkalling -->
+                <div class="phase">
+                    <div class="phase-marker">2</div>
+                    <button class="phase-header" onclick="togglePhase(this)" aria-expanded="false">
+                        <h2>Innkalling til utredning og SHM 1</h2>
+                        <div class="phase-meta">
+                            <span>⏱️ 2 uker</span>
+                        </div>
+                    </button>
+                    <div class="phase-content">
+                        <div class="role-card" data-role="pasient">
+                            <div class="role-header">
+                                <span class="role-icon">🙋</span>
+                                <span class="role-name">Pasient</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Mottar timebrev, informasjonsskriv og vedlegg om smerteklinikkregister (SKR)</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Får SMS med oppfordring om å besvare SKR via Helsenorge.no</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Kalles inn til utredningstime og SHM 1</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="helsesekretaer">
+                            <div class="role-header">
+                                <span class="role-icon">📋</span>
+                                <span class="role-name">Helsesekretær (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Oppretter henvisningsperiode og legger pasient på venteliste</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Booker tverrfaglig utredning og kaller inn pasient</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Legger ved informasjon om SKR og pasientinformasjon om forløp</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Legger pasient inn i SKR</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Kaller inn fastlege og klinikere til SHM 1</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="fastlege">
+                            <div class="role-header">
+                                <span class="role-icon">🩺</span>
+                                <span class="role-name">Fastlege</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Mottar E-melding med forespørsel om deltakelse i digital SHM 1</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="tips-section">
+                            <h3>💡 Tips og ressurser</h3>
+                            <ul>
+                                <li><a href="https://www.smertenettverk.no/_files/ugd/c7af57_968f478899fa4bb9975ae14cde051c03.pdf" target="_blank">Mal for informasjonsskriv til pasient</a></li>
+                                <li><a href="https://www.smertenettverk.no/_files/ugd/c7af57_c3a55cc3c7ca47f2b4587d8111e8601b.pdf" target="_blank">Mal for informasjonsskriv til fastlege</a></li>
+                                <li>Det kan være hensiktsmessig å samskrive utkast til tiltaksplan</li>
+                                <li><a href="https://www.smertenettverk.no/services-4" target="_blank">Veileder for samhandlingsmøter (St Olavs Hospital)</a></li>
+                                <li><a href="https://www.smertenettverk.no/_files/ugd/c7af57_6cd1add8c0914865b784ebae25b12d51.pdf" target="_blank">Prosedyre for samhandlingsmøter - Detaljert versjon (PDF)</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fase 3: Utredning -->
+                <div class="phase">
+                    <div class="phase-marker">3</div>
+                    <button class="phase-header" onclick="togglePhase(this)" aria-expanded="false">
+                        <h2>Utredning</h2>
+                        <div class="phase-meta">
+                            <span>⏱️ 2-12 uker</span>
+                            <span>📍 Viktig fase</span>
+                        </div>
+                    </button>
+                    <div class="phase-content">
+                        <div class="role-card" data-role="pasient">
+                            <div class="role-header">
+                                <span class="role-icon">🙋</span>
+                                <span class="role-name">Pasient</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Utredes ved TSK av aktuelle klinikere</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Gir innspill til SHM 1: Deltakere (nærstående, NAV og/eller andre aktører)</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Gir innspill til møtested og møteleder</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Får kontaktinformasjon for eventuelle spørsmål underveis</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="klinikere">
+                            <div class="role-header">
+                                <span class="role-icon">👨‍⚕️</span>
+                                <span class="role-name">Klinikere (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Gjennomfører tverrfaglig utredning</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Avklarer pasientens ønsker for SHM 1</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Hvis involvering av andre aktører: Innhenter samtykke fra pasient</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Innhenter navn og kontaktinformasjon på NAV-veileder og eventuelt andre aktører</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Informerer helsesekretær/forløpskoordinator</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Starter arbeidet med tiltaksplan</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="helsesekretaer">
+                            <div class="role-header">
+                                <span class="role-icon">📋</span>
+                                <span class="role-name">Helsesekretær (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Planlegger oppsatte timer</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Koordinerer med spesialister ved tverrfaglig utredning</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Avtaler med fastlege dersom pasient ønsker å ha SHM 1 på fastlegekontor</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fase 4: Utvidet innkalling SHM 1 -->
+                <div class="phase">
+                    <div class="phase-marker">4</div>
+                    <button class="phase-header" onclick="togglePhase(this)" aria-expanded="false">
+                        <h2>Utvidet innkalling til SHM 1</h2>
+                        <div class="phase-meta">
+                            <span>⏱️ 12-24 uker</span>
+                        </div>
+                    </button>
+                    <div class="phase-content">
+                        <div class="role-card" data-role="pasient">
+                            <div class="role-header">
+                                <span class="role-icon">🙋</span>
+                                <span class="role-name">Pasient</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Mottar innkalling til SHM 1 (når fastlege har akseptert) med informasjonsskriv</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="helsesekretaer">
+                            <div class="role-header">
+                                <span class="role-icon">📋</span>
+                                <span class="role-name">Helsesekretær (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Når fastlege har akseptert invitasjon til SHM 1, og pasient har gitt samtykke, kontakter NAV-veileder</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Ved ukjent NAV-veileder, kontaktes NAV behandlertelefon</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="nav">
+                            <div class="role-header">
+                                <span class="role-icon">🏛️</span>
+                                <span class="role-name">NAV</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">NAV-veileder og eventuelle andre aktører får forespørsel om å delta på SHM 1</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Mottar lenke og informasjonsmateriell om forløp</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="tips-section">
+                            <h3>💡 Tips og ressurser</h3>
+                            <ul>
+                                <li><a href="https://www.smertenettverk.no/_files/ugd/c7af57_dc2aacc38ea44d78b50e14d853ee3d22.pdf" target="_blank">Mal for informasjonsskriv til NAV og andre aktører</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fase 5: SHM 1 -->
+                <div class="phase">
+                    <div class="phase-marker">5</div>
+                    <button class="phase-header" onclick="togglePhase(this)" aria-expanded="false">
+                        <h2>Samhandlingsmøte 1</h2>
+                        <div class="phase-meta">
+                            <span>⏱️ 24 uker</span>
+                            <span>📍 Kritisk møte</span>
+                        </div>
+                    </button>
+                    <div class="phase-content">
+                        <div class="role-card" data-role="pasient">
+                            <div class="role-header">
+                                <span class="role-icon">🙋</span>
+                                <span class="role-name">Pasient</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Møter ved avtalt sted for konsultasjon (hjemme/fysisk ved TSK eller fastlege)</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Deltar i samhandlingsmøtet</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Får tilgang til tiltaksplan</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="klinikere">
+                            <div class="role-header">
+                                <span class="role-icon">👨‍⚕️</span>
+                                <span class="role-name">Klinikere (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Deltar i samhandlingsmøtet for å oppsummere utredningen</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Utarbeider tiltaksplan i samråd med pasient</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Informerer helsesekretær/forløpskoordinator om dato og deltakere til SHM 2</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="helsesekretaer">
+                            <div class="role-header">
+                                <span class="role-icon">📋</span>
+                                <span class="role-name">Helsesekretær (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Sender ut møtelink og eventuelt påminnelse til alle aktører</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="fastlege">
+                            <div class="role-header">
+                                <span class="role-icon">🩺</span>
+                                <span class="role-name">Fastlege</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Mottar lenke for pålogging og deltar i SHM 1</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="nav">
+                            <div class="role-header">
+                                <span class="role-icon">🏛️</span>
+                                <span class="role-name">NAV</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">NAV og eventuelle andre aktører deltar i hele eller deler av møtet i henhold til pasientens ønske</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="tips-section">
+                            <h3>💡 Tips for gjennomføring av møtet</h3>
+                            <ul>
+                                <li>Klinikere kan kommunisere internt i forkant og etterkant av SHM for planlegging og dokumentasjon</li>
+                                <li>Kommunikasjon på tvers av tjenestenivå i forkant kan sikre enighet rundt behandling og oppfølging</li>
+                                <li>Det kan være nødvendig å ha et møte med én kliniker og pasient etter SHM 1 for å ferdigstille tiltaksplan</li>
+                            </ul>
+                        </div>
+
+                        <div class="tips-section" style="background: #e8f5e9; border-left-color: #4caf50;">
+                            <h3 style="color: #2e7d32;">🏛️ Spesielt om NAV-deltakelse i møtet</h3>
+                            <p style="margin-bottom: 15px; font-weight: 600;">Når NAV deltar i samhandlingsmøtet:</p>
+                            
+                            <h4 style="color: #2e7d32; margin-top: 15px; margin-bottom: 10px;">1. Rammer for møtet:</h4>
+                            <ul>
+                                <li>Sensitive tema som ikke angår NAV drøftes enten før NAV kommer inn eller etter at NAV har forlatt møtet</li>
+                                <li>Lengde på NAVs deltagelse avhenger av pasientens ønske og behovet. Minimum 15 minutter</li>
+                            </ul>
+
+                            <h4 style="color: #2e7d32; margin-top: 15px; margin-bottom: 10px;">2. Ta imot NAV i møtet:</h4>
+                            <ul>
+                                <li>Møteleder presenterer alle når NAV representant entrer i møtet</li>
+                                <li>Klargjør hensikt: Oppnå felles forståelse om tiltak for sykefraværsoppfølging og/eller andre avklaringer som omhandler arbeid, utdanning og økonomi</li>
+                                <li>Avklare hvem som skal oppdatere det som omhandler NAV i planen</li>
+                            </ul>
+
+                            <h4 style="color: #2e7d32; margin-top: 15px; margin-bottom: 10px;">3. Diskusjon av NAV-relevante tema:</h4>
+                            <ul>
+                                <li>Gi pasienten mulighet til å spesifisere ønsket fokus (arbeid, utdanning, økonomi)</li>
+                                <li>Klargjør hva som skal diskuteres i møtet (avklaringer og tiltak som involverer NAV)</li>
+                                <li>Diskuter eventuelle forslag til tiltak knyttet til NAV</li>
+                            </ul>
+                            
+                            <p style="margin-top: 15px;">
+                                <a href="https://www.smertenettverk.no/about-5-3" target="_blank" style="color: #1976d2; font-weight: 600;">→ Les mer om tilleggspunkter for NAV-deltakelse</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fase 6: Oppfølging -->
+                <div class="phase">
+                    <div class="phase-marker">6</div>
+                    <button class="phase-header" onclick="togglePhase(this)" aria-expanded="false">
+                        <h2>Oppfølging og behandling</h2>
+                        <div class="phase-meta">
+                            <span>⏱️ 24-50 uker</span>
+                            <span>📍 Langsiktig oppfølging</span>
+                        </div>
+                    </button>
+                    <div class="phase-content">
+                        <div class="role-card" data-role="pasient">
+                            <div class="role-header">
+                                <span class="role-icon">🙋</span>
+                                <span class="role-name">Pasient</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Får tilgang til tiltaksplan</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Jobber for å følge tiltaksplan i samhandling med avtalte aktører frem til SHM2</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="klinikere">
+                            <div class="role-header">
+                                <span class="role-icon">👨‍⚕️</span>
+                                <span class="role-name">Klinikere (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Følger oppsatte tiltak for egne ansvarsområder i plan fra SHM1</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="fastlege">
+                            <div class="role-header">
+                                <span class="role-icon">🩺</span>
+                                <span class="role-name">Fastlege</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Følger oppsatte tiltak for egne ansvarsområder i plan fra SHM1</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="nav">
+                            <div class="role-header">
+                                <span class="role-icon">🏛️</span>
+                                <span class="role-name">NAV</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Følger oppsatte tiltak for egne ansvarsområder i plan fra SHM1</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fase 7: SHM 2 -->
+                <div class="phase">
+                    <div class="phase-marker">7</div>
+                    <button class="phase-header" onclick="togglePhase(this)" aria-expanded="false">
+                        <h2>Samhandlingsmøte 2</h2>
+                        <div class="phase-meta">
+                            <span>⏱️ 50 uker</span>
+                            <span>📍 Evalueringsmøte</span>
+                        </div>
+                    </button>
+                    <div class="phase-content">
+                        <div class="role-card" data-role="pasient">
+                            <div class="role-header">
+                                <span class="role-icon">🙋</span>
+                                <span class="role-name">Pasient</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Deltar i SHM2 innen 6 måneder etter SHM1</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Evaluerer plan og følger opp/justerer iverksatte tiltak</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="klinikere">
+                            <div class="role-header">
+                                <span class="role-icon">👨‍⚕️</span>
+                                <span class="role-name">Klinikere (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Deltar i samhandlingsmøtet for å oppsummere behandlingen</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Evaluerer tiltakene</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Videre plan legges i samråd med pasient</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="helsesekretaer">
+                            <div class="role-header">
+                                <span class="role-icon">📋</span>
+                                <span class="role-name">Helsesekretær (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Kaller inn til SHM2 med aktuelle aktører</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Sender ut møtelink og eventuelt påminnelse til alle aktører</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="fastlege">
+                            <div class="role-header">
+                                <span class="role-icon">🩺</span>
+                                <span class="role-name">Fastlege</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Mottar lenke for pålogging og deltar i SHM 2</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="nav">
+                            <div class="role-header">
+                                <span class="role-icon">🏛️</span>
+                                <span class="role-name">NAV</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">NAV og eventuelle andre aktører deltar i hele eller deler av møtet</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fase 8: Avslutning -->
+                <div class="phase">
+                    <div class="phase-marker">✓</div>
+                    <button class="phase-header" onclick="togglePhase(this)" aria-expanded="false">
+                        <h2>Avslutning</h2>
+                        <div class="phase-meta">
+                            <span>⏱️ 50+ uker</span>
+                            <span>📍 Forløp avsluttet</span>
+                        </div>
+                    </button>
+                    <div class="phase-content">
+                        <div class="role-card" data-role="pasient">
+                            <div class="role-header">
+                                <span class="role-icon">🙋</span>
+                                <span class="role-name">Pasient</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Får eventuelt videre oppfølging i primærhelsetjenesten</span>
+                                </li>
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Videre samhandling/rådgivning mellom tjenestenivå kan forekomme</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="klinikere">
+                            <div class="role-header">
+                                <span class="role-icon">👨‍⚕️</span>
+                                <span class="role-name">Klinikere (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Skriver journalnotat fra SHM 2 og sender til fastlege</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="helsesekretaer">
+                            <div class="role-header">
+                                <span class="role-icon">📋</span>
+                                <span class="role-name">Helsesekretær (TSK)</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Avslutter venteliste og henvisningsperiode når forløpet er avsluttet</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="role-card" data-role="fastlege">
+                            <div class="role-header">
+                                <span class="role-icon">🩺</span>
+                                <span class="role-name">Fastlege</span>
+                            </div>
+                            <ul class="tasks">
+                                <li class="task">
+                                    <input type="checkbox" class="task-checkbox" onchange="updateProgress()">
+                                    <span class="task-text">Mottar journalnotat og følger opp pasienten videre</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats" style="flex-direction: column; align-items: stretch;">
+            <h2 style="color: #2d3561; margin-bottom: 20px; text-align: center;">📚 Nyttige ressurser</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                <div class="stat-box" style="text-align: left; padding: 25px;">
+                    <h3 style="color: #667eea; margin-bottom: 15px; font-size: 1.2em;">📋 Maler og veiledere</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://www.smertenettverk.no/_files/ugd/c7af57_968f478899fa4bb9975ae14cde051c03.pdf" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Informasjonsskriv til pasient
+                            </a>
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://www.smertenettverk.no/_files/ugd/c7af57_c3a55cc3c7ca47f2b4587d8111e8601b.pdf" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Informasjonsskriv til fastlege
+                            </a>
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://www.smertenettverk.no/_files/ugd/c7af57_dc2aacc38ea44d78b50e14d853ee3d22.pdf" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Informasjonsskriv til NAV
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="stat-box" style="text-align: left; padding: 25px;">
+                    <h3 style="color: #667eea; margin-bottom: 15px; font-size: 1.2em;">📖 Prosedyrer</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://www.smertenettverk.no/_files/ugd/c7af57_6cd1add8c0914865b784ebae25b12d51.pdf" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Prosedyre (detaljert versjon)
+                            </a>
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://www.smertenettverk.no/_files/ugd/ad9679_8024e97afb244877be6222072e5a48d2.pdf" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Prosedyre (oversiktlig versjon)
+                            </a>
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://www.smertenettverk.no/services-4" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Veileder for SHM (St Olavs)
+                            </a>
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://www.smertenettverk.no/about-5-3" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Tilleggspunkter for NAV-deltakelse
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="stat-box" style="text-align: left; padding: 25px;">
+                    <h3 style="color: #667eea; margin-bottom: 15px; font-size: 1.2em;">🏛️ Offisielle dokumenter</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://www.helsedirektoratet.no/nasjonale-forlop/smerte" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Nasjonalt pasientforløp (Hdir)
+                            </a>
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://www.smertenettverk.no/nasjonaltpasientforløpsmerte" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Smertenettverk.no
+                            </a>
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <a href="https://pubmed.ncbi.nlm.nih.gov/40226932/" target="_blank" style="color: #1976d2; text-decoration: none;">
+                                → Forskning: Tverrsektoriell samhandling
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let activeRole = 'all';
+        let viewMode = 'timeline';
+        let allExpanded = false;
+
+        // Role filter functionality
+        document.querySelectorAll('.role-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                activeRole = this.dataset.role;
+                filterByRole(activeRole);
+            });
+        });
+
+        function filterByRole(role) {
+            const cards = document.querySelectorAll('.role-card');
+            cards.forEach(card => {
+                if (role === 'all' || card.dataset.role === role) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        // View toggle functionality
+        document.querySelectorAll('.view-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                viewMode = this.dataset.view;
+                toggleView(viewMode);
+            });
+        });
+
+        function toggleView(mode) {
+            const container = document.getElementById('timelineContainer');
+            if (mode === 'list') {
+                container.classList.add('list-view');
+            } else {
+                container.classList.remove('list-view');
+            }
+        }
+
+        // Phase expansion
+        function togglePhase(header) {
+            const content = header.nextElementSibling;
+            const isExpanded = content.classList.contains('expanded');
+            
+            content.classList.toggle('expanded');
+            header.setAttribute('aria-expanded', !isExpanded);
+        }
+
+        function toggleAllPhases() {
+            const contents = document.querySelectorAll('.phase-content');
+            const headers = document.querySelectorAll('.phase-header');
+            allExpanded = !allExpanded;
+            
+            contents.forEach(content => {
+                if (allExpanded) {
+                    content.classList.add('expanded');
+                } else {
+                    content.classList.remove('expanded');
+                }
+            });
+
+            headers.forEach(header => {
+                header.setAttribute('aria-expanded', allExpanded);
+            });
+
+            const btn = document.querySelector('.expand-all-btn');
+            btn.textContent = allExpanded ? 'Lukk alle faser' : 'Utvid alle faser';
+        }
+
+        // Reset progress function
+        function resetProgress() {
+            const confirmReset = confirm(
+                '⚠️ Er du sikker på at du vil nullstille all fremdrift?\n\n' +
+                'Dette vil fjerne alle avkrysninger og kan ikke angres.\n\n' +
+                'Tips: Dette er nyttig når du starter på en ny pasient.'
+            );
+            
+            if (confirmReset) {
+                // Clear localStorage
+                localStorage.removeItem('tskProgress');
+                
+                // Uncheck all checkboxes
+                const checkboxes = document.querySelectorAll('.task-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = false;
+                    checkbox.parentElement.classList.remove('completed');
+                });
+                
+                // Update progress display
+                updateProgress();
+                
+                // Show confirmation
+                alert('✅ Fremdriften er nullstilt. Du kan nå starte på en ny pasient.');
+            }
+        }
+
+        // Add keyboard navigation for phase headers
+        document.addEventListener('DOMContentLoaded', function() {
+            const phaseHeaders = document.querySelectorAll('.phase-header');
+            phaseHeaders.forEach(header => {
+                header.addEventListener('keydown', function(e) {
+                    // Toggle on Enter or Space
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        togglePhase(this);
+                    }
+                });
+            });
+
+            // Add event listener for reset button
+            const resetBtn = document.getElementById('resetBtn');
+            if (resetBtn) {
+                resetBtn.addEventListener('click', resetProgress);
+            }
+        });
+
+        function toggleAllPhases() {
+            const contents = document.querySelectorAll('.phase-content');
+            const headers = document.querySelectorAll('.phase-header');
+            allExpanded = !allExpanded;
+            
+            contents.forEach(content => {
+                if (allExpanded) {
+                    content.classList.add('expanded');
+                } else {
+                    content.classList.remove('expanded');
+                }
+            });
+
+            headers.forEach(header => {
+                header.setAttribute('aria-expanded', allExpanded);
+            });
+
+            const btn = document.querySelector('.expand-all-btn');
+            btn.textContent = allExpanded ? 'Lukk alle faser' : 'Utvid alle faser';
+        }
+
+        // Progress tracking
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('.task-checkbox');
+            const total = checkboxes.length;
+            let completed = 0;
+
+            checkboxes.forEach(checkbox => {
+                if (checkbox.checked) {
+                    completed++;
+                    checkbox.parentElement.classList.add('completed');
+                } else {
+                    checkbox.parentElement.classList.remove('completed');
+                }
+            });
+
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById('totalTasks').textContent = total;
+            document.getElementById('completedTasks').textContent = completed;
+            document.getElementById('progressPercent').textContent = percentage + '%';
+            document.getElementById('progressFill').style.width = percentage + '%';
+
+            // Update journey timeline
+            updateJourneyTimeline();
+
+            // Save to localStorage
+            saveProgress();
+        }
+
+        // Update journey timeline based on scroll position and completed tasks
+        function updateJourneyTimeline() {
+            const phases = document.querySelectorAll('.phase');
+            const journeySteps = document.querySelectorAll('.journey-step');
+            const journeyCharacter = document.getElementById('journeyCharacter');
+            const timeline = document.querySelector('.journey-timeline');
+            
+            if (!timeline) return;
+
+            const timelineRect = timeline.getBoundingClientRect();
+            const viewportTop = window.scrollY;
+            const viewportMiddle = viewportTop + (window.innerHeight / 2);
+
+            let currentPhaseInView = 0;
+            let furthestCompletedPhase = -1;
+            let furthestPhaseWithProgress = -1;
+
+            // Determine which phase is in view and which phases are completed
+            phases.forEach((phase, index) => {
+                const rect = phase.getBoundingClientRect();
+                const phaseTop = rect.top + window.scrollY;
+                
+                // Check if phase is in view
+                if (viewportMiddle >= phaseTop) {
+                    currentPhaseInView = index;
+                }
+
+                // Check if all tasks in this phase are completed
+                const phaseTasks = phase.querySelectorAll('.task-checkbox');
+                const completedTasks = Array.from(phaseTasks).filter(cb => cb.checked).length;
+                
+                const phaseFullyCompleted = phaseTasks.length > 0 && completedTasks === phaseTasks.length;
+                const phaseHasProgress = completedTasks > 0;
+                
+                if (phaseFullyCompleted) {
+                    furthestCompletedPhase = Math.max(furthestCompletedPhase, index);
+                }
+                
+                if (phaseHasProgress) {
+                    furthestPhaseWithProgress = Math.max(furthestPhaseWithProgress, index);
+                }
+            });
+
+            // Character position: furthest completed phase, or phase with progress, or current view
+            let characterPhase = Math.max(furthestCompletedPhase, furthestPhaseWithProgress, 0);
+            
+            // Update journey steps
+            journeySteps.forEach((step, index) => {
+                step.classList.remove('active', 'completed');
+                
+                if (index <= furthestCompletedPhase) {
+                    step.classList.add('completed');
+                } else if (index === characterPhase) {
+                    step.classList.add('active');
+                }
+            });
+
+            // Move character to the furthest progress point
+            if (journeyCharacter && journeySteps[characterPhase]) {
+                const stepElement = journeySteps[characterPhase].querySelector('.journey-dot');
+                if (stepElement) {
+                    const stepRect = stepElement.getBoundingClientRect();
+                    const timelineLeft = timelineRect.left;
+                    const characterPosition = stepRect.left - timelineLeft - 20; // -20 to center on dot
+                    journeyCharacter.style.left = `${characterPosition}px`;
+                }
+            }
+        }
+
+        // Add scroll listener for journey timeline
+        let scrollTimeout;
+        let timelineOriginalTop = 0;
+        
+        window.addEventListener('scroll', function() {
+            clearTimeout(scrollTimeout);
+            scrollTimeout = setTimeout(updateJourneyTimeline, 50);
+            handleTimelineSticky();
+        });
+
+        function handleTimelineSticky() {
+            const timeline = document.getElementById('journeyTimeline');
+            const placeholder = document.getElementById('timelinePlaceholder');
+            
+            if (!timeline || !placeholder) return;
+            
+            // Get original position on first call
+            if (timelineOriginalTop === 0) {
+                timelineOriginalTop = timeline.offsetTop;
+            }
+            
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            
+            if (scrollTop > timelineOriginalTop - 10) {
+                timeline.classList.add('fixed');
+                placeholder.classList.add('active');
+            } else {
+                timeline.classList.remove('fixed');
+                placeholder.classList.remove('active');
+            }
+        }
+
+        // Initial journey timeline update
+        window.addEventListener('load', function() {
+            updateJourneyTimeline();
+            handleTimelineSticky();
+        });
+
+        // Save progress to localStorage
+        function saveProgress() {
+            const checkboxes = document.querySelectorAll('.task-checkbox');
+            const progress = [];
+            checkboxes.forEach((checkbox, index) => {
+                progress.push(checkbox.checked);
+            });
+            localStorage.setItem('tskProgress', JSON.stringify(progress));
+        }
+
+        // Load progress from localStorage
+        function loadProgress() {
+            const saved = localStorage.getItem('tskProgress');
+            if (saved) {
+                const progress = JSON.parse(saved);
+                const checkboxes = document.querySelectorAll('.task-checkbox');
+                checkboxes.forEach((checkbox, index) => {
+                    if (progress[index]) {
+                        checkbox.checked = true;
+                    }
+                });
+            }
+            updateProgress();
+        }
+
+        // Initialize
+        loadProgress();
+    </script>
+</body>
+</html>
